@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>竞品功能对比分析器</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f0f2f5;
+            color: #333;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 32px 0;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .header p {
+            margin-top: 8px;
+            opacity: 0.85;
+            font-size: 14px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 32px 20px;
+        }
+
+        .input-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 768px) {
+            .input-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .input-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 15px;
+            color: #555;
+        }
+
+        .input-group textarea {
+            width: 100%;
+            height: 200px;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            line-height: 1.6;
+            resize: vertical;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+
+        .input-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .input-group textarea::placeholder {
+            color: #bbb;
+        }
+
+        .btn-wrapper {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .btn-compare {
+            padding: 14px 64px;
+            font-size: 17px;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+
+        .btn-compare:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-compare:active {
+            transform: translateY(0);
+        }
+
+        .btn-compare:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .result-section {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            padding: 32px;
+            display: none;
+        }
+
+        .result-section.visible {
+            display: block;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #888;
+            font-size: 15px;
+            display: none;
+        }
+
+        .loading.visible {
+            display: block;
+        }
+
+        .loading .spinner {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            border: 3px solid #e0e0e0;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fff2f0;
+            border: 1px solid #ffccc7;
+            border-radius: 8px;
+            padding: 16px 20px;
+            color: #cf1322;
+            font-size: 14px;
+            display: none;
+            margin-bottom: 24px;
+        }
+
+        .error.visible {
+            display: block;
+        }
+
+        /* Markdown 表格样式 */
+        .result-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 14px;
+        }
+
+        .result-content table th,
+        .result-content table td {
+            border: 1px solid #e8e8e8;
+            padding: 10px 14px;
+            text-align: left;
+        }
+
+        .result-content table th {
+            background: #fafafa;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .result-content table tr:nth-child(even) td {
+            background: #fafafa;
+        }
+
+        .result-content h2 {
+            margin-top: 24px;
+            margin-bottom: 12px;
+            font-size: 20px;
+            color: #333;
+        }
+
+        .result-content h3 {
+            margin-top: 16px;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        .result-content ul,
+        .result-content ol {
+            padding-left: 20px;
+            line-height: 1.8;
+        }
+
+        .result-section .result-header {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>竞品功能对比分析器</h1>
+        <p>输入两个产品的功能描述，由 AI 生成结构化对比报告</p>
+    </div>
+
+    <div class="container">
+        <div class="input-section">
+            <div class="input-group">
+                <label for="productA">产品A — 功能描述</label>
+                <textarea id="productA" placeholder="例如：支持实时协作编辑，内置AI语法纠错，支持Markdown导出，拥有200+模板库..."></textarea>
+            </div>
+            <div class="input-group">
+                <label for="productB">产品B — 功能描述</label>
+                <textarea id="productB" placeholder="例如：提供多人评论批注，支持API接入第三方校对，导出格式包含PDF/Word/HTML，模板市场含500+模板..."></textarea>
+            </div>
+        </div>
+
+        <div class="btn-wrapper">
+            <button class="btn-compare" id="btnCompare" onclick="doCompare()">开始对比分析</button>
+        </div>
+
+        <div class="loading" id="loading">
+            <span class="spinner"></span>分析中，请稍候...
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="result-section" id="resultSection">
+            <div class="result-header">对比结果</div>
+            <div class="result-content" id="resultContent"></div>
+        </div>
+    </div>
+
+    <script>
+        async function doCompare() {
+            const productADesc = document.getElementById("productA").value.trim();
+            const productBDesc = document.getElementById("productB").value.trim();
+
+            if (!productADesc || !productBDesc) {
+                showError("请填写两个产品的功能描述");
+                return;
+            }
+
+            const btn = document.getElementById("btnCompare");
+            const loading = document.getElementById("loading");
+            const resultSection = document.getElementById("resultSection");
+            const resultContent = document.getElementById("resultContent");
+            const error = document.getElementById("error");
+
+            // 重置状态
+            error.classList.remove("visible");
+            error.textContent = "";
+            resultSection.classList.remove("visible");
+            resultContent.innerHTML = "";
+
+            // 显示加载态
+            btn.disabled = true;
+            loading.classList.add("visible");
+
+            try {
+                const resp = await fetch("/compare", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        product_a_desc: productADesc,
+                        product_b_desc: productBDesc,
+                    }),
+                });
+
+                const data = await resp.json();
+
+                if (!resp.ok) {
+                    throw new Error(data.error || "请求失败");
+                }
+
+                // 渲染 Markdown
+                const fullMarkdown = data.markdown_table + "\n\n" + data.summary;
+                resultContent.innerHTML = marked.parse(fullMarkdown);
+                resultSection.classList.add("visible");
+                resultSection.scrollIntoView({ behavior: "smooth" });
+
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                btn.disabled = false;
+                loading.classList.remove("visible");
+            }
+        }
+
+        function showError(msg) {
+            const error = document.getElementById("error");
+            error.textContent = msg;
+            error.classList.add("visible");
+            error.scrollIntoView({ behavior: "smooth" });
+        }
+    </script>
+</body>
+</html>
